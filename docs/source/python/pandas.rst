@@ -158,6 +158,35 @@ Arrow -> pandas Conversion
 | ``TIME64``                          | ``object`` (with ``datetime.time`` objects)            |
 +-------------------------------------+--------------------------------------------------------+
 
+Lists and tuples
+~~~~~~~~~~~~~~~~
+
+When inferring the type of a pandas object column, PyArrow represents
+both Python lists and tuples of like-typed values as Arrow lists.
+The list type does not record which Python container each row used.
+By default, converting the column back to pandas produces NumPy arrays
+for the non-null rows.
+
+.. code-block:: python
+
+   >>> frame = pd.DataFrame({"pair": [(1, 2), None, (3, 4)]})
+   >>> pairs = pa.Table.from_pandas(frame)
+   >>> print(pairs.schema.field("pair").type)
+   list<item: int64>
+   >>> result = pairs.to_pandas()
+   >>> type(result["pair"].iloc[0]).__name__
+   'ndarray'
+
+If the application expects tuples, convert the non-null entries explicitly.
+
+.. code-block:: python
+
+   >>> def as_tuple(row):
+   ...     return tuple(row.tolist())
+   ...
+   >>> result["pair"].map(as_tuple, na_action="ignore").tolist()
+   [(1, 2), None, (3, 4)]
+
 Categorical types
 ~~~~~~~~~~~~~~~~~
 
