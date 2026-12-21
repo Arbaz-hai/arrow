@@ -2415,7 +2415,12 @@ cdef class CacheOptions(_Weakrefable):
 
 cdef class Codec(_Weakrefable):
     """
-    Compression codec.
+    Compression codec for compressing and decompressing buffers.
+
+    Each file format determines which codecs it accepts. For example,
+    Arrow IPC supports LZ4 frame and Zstandard compression. A codec such
+    as gzip can compress a buffer directly or compress Parquet data, but
+    cannot be used in ``IpcWriteOptions``.
 
     Parameters
     ----------
