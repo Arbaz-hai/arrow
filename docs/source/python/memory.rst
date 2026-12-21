@@ -87,9 +87,8 @@ Python bytestring (thus making a copy of the data):
 Memory Pools
 ------------
 
-All memory allocations and deallocations (like ``malloc`` and ``free`` in C)
-are tracked in an instance of :class:`MemoryPool`. This means that we can
-then precisely track amount of memory that has been allocated:
+A :class:`MemoryPool` tracks allocations and deallocations made through
+that pool. To check how many bytes are live in the default pool:
 
 .. code-block:: python
 
@@ -130,6 +129,49 @@ pool::
 .. seealso::
    On-GPU buffers using Arrow's optional :doc:`CUDA integration <integration/cuda>`.
 
+
+Investigating memory usage
+--------------------------
+
+When a process appears to grow after each read, repeat the same operation
+on the same input. Compare the process's resident memory with the bytes
+currently allocated through the Arrow memory pool. Measure before the
+operation, while the result is live, and after releasing it.
+
+.. code-block:: python
+
+   >>> pool = pa.default_memory_pool()
+   >>> before = pool.bytes_allocated()
+   >>> block = pa.allocate_buffer(1024, memory_pool=pool)
+   >>> pool.bytes_allocated() - before
+   1024
+   >>> del block
+   >>> pool.bytes_allocated() == before
+   True
+
+Replace the buffer allocation with the operation under investigation.
+When interpreting the measurements, check the following:
+
+* ``pa.total_allocated_bytes()`` reports live allocations in the default
+  pool. If you passed a different pool, query its ``bytes_allocated()``.
+  A pool's ``max_memory()`` tracks the peak and can stay high after
+  allocations are freed.
+* If live bytes keep growing, look for references to earlier results.
+  A small zero-copy slice can keep a large parent buffer alive. Try a
+  run that consumes each result without collecting it in a list.
+* If live bytes fall but resident memory stays high, the allocator may
+  be keeping pages for reuse. Check whether memory levels off after
+  several iterations. For diagnosis, try ``pool.release_unused()`` between
+  runs. This is a best-effort request and can be expensive.
+* Process memory also includes Python objects and buffers allocated
+  outside the pool, such as NumPy data shared with Arrow. If growth
+  continues, use a profiler that tracks native allocations, such as
+  Memray, to locate the allocation sites.
+
+When reporting a problem, include a minimal reproducer, the PyArrow
+version, ``pool.backend_name``, and measurements for several iterations.
+Use ``pa.supported_memory_backends()`` to see which allocators are available
+for comparison in your build.
 
 Input and Output
 ================
