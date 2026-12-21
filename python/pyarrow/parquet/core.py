@@ -388,7 +388,11 @@ class ParquetFile:
     @property
     def schema(self):
         """
-        Return the Parquet schema, unconverted to Arrow types
+        Return the Parquet schema, unconverted to Arrow types.
+
+        ``schema.names`` lists leaf columns in the file. For example, a
+        list field named ``items`` can have a leaf named ``element``.
+        Use ``schema_arrow.names`` for the top-level Arrow field names.
         """
         return self.metadata.schema
 
@@ -396,7 +400,8 @@ class ParquetFile:
     def schema_arrow(self):
         """
         Return the inferred Arrow schema, converted from the whole Parquet
-        file's schema
+        file's schema. Its names include top-level fields such as lists
+        and structs, each represented by a single name.
 
         Examples
         --------

@@ -1269,7 +1269,11 @@ cdef class ParquetSchema(_Weakrefable):
 
     @property
     def names(self):
-        """Name of each field (list of str)."""
+        """Names of the Parquet leaf columns (list of str).
+
+        For nested data, use ``column(i).path`` to identify the parent
+        fields or ``to_arrow_schema().names`` for the top-level names.
+        """
         return [self[i].name for i in range(len(self))]
 
     def to_arrow_schema(self):
