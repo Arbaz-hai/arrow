@@ -1336,6 +1336,11 @@ cdef class Array(_PandasConvertible):
 
         The concrete type returned depends on the datatype.
 
+        The buffers must already match the Arrow memory layout for
+        ``type``. For example, Arrow packs Boolean values into bits,
+        starting with the least significant bit of each byte. To convert
+        a NumPy Boolean array with one byte per value, use ``pa.array``.
+
         Parameters
         ----------
         type : DataType
@@ -1356,6 +1361,13 @@ cdef class Array(_PandasConvertible):
         Returns
         -------
         array : Array
+
+        Examples
+        --------
+        >>> import pyarrow as pa
+        >>> bits = pa.py_buffer(bytes([0b00000101]))
+        >>> pa.Array.from_buffers(pa.bool_(), 4, [None, bits]).to_pylist()
+        [True, False, True, False]
         """
         cdef:
             Buffer buf
