@@ -1063,6 +1063,10 @@ Parameters
 ----------
 where : path or file-like object
 schema : pyarrow.Schema
+    Schema shared by all tables and record batches written to this file.
+    Field order matters. If a table has the same fields in a different
+    order and their names are unique, use ``table.select(schema.names)``
+    to put the columns in the writer's order before writing.
 {_parquet_writer_arg_docs}
 writer_engine_version : unused
 **options : dict
