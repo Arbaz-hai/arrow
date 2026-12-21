@@ -939,8 +939,40 @@ schema without having to get any of the batches.
 
 It can also be sent between languages using the :ref:`C stream interface <c-stream-interface>`.
 
+Tensors
+-------
+
+A :class:`~pyarrow.Tensor` represents one multidimensional array of
+numeric values. It can be used independently of a table or record batch.
+Its shape gives the length of each dimension and its strides give the
+distance in bytes between successive elements along each dimension.
+
+A tensor can share memory with a NumPy array, including a strided view.
+Changes to the original data are then visible through the tensor.
+
+.. code-block:: python
+
+   >>> import numpy as np
+   >>> matrix = np.arange(12, dtype=np.int32).reshape(3, 4)
+   >>> tensor = pa.Tensor.from_numpy(matrix[:, ::2])
+   >>> tensor.shape, tensor.strides
+   ((3, 2), (16, 8))
+   >>> np.shares_memory(matrix, tensor.to_numpy())
+   True
+
+Use the tensor IPC functions to exchange a single tensor through an Arrow
+stream or buffer. The reader recovers the shape and values.
+
+.. code-block:: python
+
+   >>> sink = pa.BufferOutputStream()
+   >>> size = pa.ipc.write_tensor(tensor, sink)
+   >>> restored = pa.ipc.read_tensor(pa.BufferReader(sink.getvalue()))
+   >>> restored.to_numpy().tolist()
+   [[0, 2], [4, 6], [8, 10]]
+
 Conversion of RecordBatch to Tensor
------------------------------------
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 Each array of the ``RecordBatch`` has its own contiguous memory that is not necessarily
 adjacent to other arrays. A different memory structure that is used in machine learning
@@ -951,7 +983,8 @@ For this reason there is a function ``pyarrow.RecordBatch.to_tensor()`` availabl
 to efficiently convert tabular columnar data into a tensor.
 
 Data types supported in this conversion are unsigned, signed integer and float
-types. Currently only column-major conversion is supported.
+types. The default layout is row-major. Pass ``row_major=False`` to
+``to_tensor()`` for column-major storage.
 
 .. code-block:: python
 
