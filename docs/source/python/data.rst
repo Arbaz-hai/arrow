@@ -53,7 +53,10 @@ array data. These include:
   size binary, decimals, and other values that fit into a given number
 * **Variable-length primitive types**: binary, string
 * **Nested types**: list, map, struct, and union
-* **Dictionary type**: An encoded categorical type (more on this later)
+* **Encoded types**: :ref:`dictionary arrays <data.dictionary>` and
+  :ref:`run-end encoded arrays <data.run_ends>`
+* **Extension types**: additional semantics on top of a storage type,
+  such as :ref:`fixed-shape tensor arrays <data.tensor_columns>`
 
 Each data type in Arrow has a corresponding factory function for creating
 an instance of that type object in Python:
@@ -685,6 +688,46 @@ When using :class:`~.DictionaryArray` with pandas, the analogue is
    7    baz
    dtype: category
    Categories (3, str): ['foo', 'bar', 'baz']
+
+.. _data.run_ends:
+
+Run-end encoded arrays
+~~~~~~~~~~~~~~~~~~~~~~
+
+Dictionary encoding stores an index for each value. When equal values
+occur in long runs, run-end encoding can store just one value and one
+exclusive end position per run. The final end position gives the logical
+length of the array.
+
+.. code-block:: python
+
+   >>> ends = pa.array([3, 5, 6], type=pa.int16())
+   >>> values = pa.array(["on", "off", "on"])
+   >>> runs = pa.RunEndEncodedArray.from_arrays(ends, values)
+   >>> runs.to_pylist()
+   ['on', 'on', 'on', 'off', 'off', 'on']
+
+.. _data.tensor_columns:
+
+Fixed-shape tensor arrays
+~~~~~~~~~~~~~~~~~~~~~~~~~
+
+Use the canonical fixed-shape tensor extension type to store one tensor
+per row. Each tensor has the same shape and element type. The underlying
+fixed-size list stores the flattened values, and the extension type records
+the tensor shape.
+
+.. code-block:: python
+
+   >>> import numpy as np
+   >>> images = np.arange(12, dtype=np.int32).reshape(2, 2, 3)
+   >>> pixels = pa.FixedShapeTensorArray.from_numpy_ndarray(images)
+   >>> len(pixels), pixels.type.shape
+   (2, [2, 3])
+   >>> pixels.storage[0].as_py()
+   [0, 1, 2, 3, 4, 5]
+   >>> pixels.to_numpy_ndarray()[1].tolist()
+   [[6, 7, 8], [9, 10, 11]]
 
 .. _data.record_batch:
 
