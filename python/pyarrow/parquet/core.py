@@ -788,8 +788,11 @@ write_statistics : bool or list, default True
     Specify if we should write statistics in general (default is True) or only
     for some columns.
 use_deprecated_int96_timestamps : bool, default None
-    Write timestamps to INT96 Parquet format. Defaults to False unless enabled
-    by flavor argument. This take priority over the coerce_timestamps option.
+    Write timestamps using the legacy Parquet INT96 physical type for
+    compatibility with older readers. INT96 is deprecated in the Parquet
+    format; this option is not deprecated in PyArrow. If None, defaults to
+    True when ``flavor`` includes ``'spark'`` and False otherwise. An explicit
+    True takes priority over ``coerce_timestamps``.
 coerce_timestamps : str, default None
     Cast timestamps to a particular resolution. If omitted, defaults are chosen
     depending on `version`. For ``version='1.0'`` and ``version='2.4'``,
